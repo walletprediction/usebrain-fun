@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <title>Brain ($BRAIN) — A brain anyone can teach.</title>
+  <meta name="description" content="Draw anything or drop an image — the neural net tells you what it sees, learns new concepts in 2 tries, and unlocks new domains as $BRAIN grows." />
+  <link rel="canonical" href="https://usebrain.fun/" />
+  <meta property="og:url" content="https://usebrain.fun/" />
+  <meta property="og:site_name" content="usebrain.fun" />
+  <meta property="og:title" content="Brain ($BRAIN) — A brain anyone can teach." />
+  <meta property="og:description" content="Draw anything or drop an image — the neural net tells you what it sees, learns new concepts in 2 tries, and unlocks new domains as $BRAIN grows." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:site" content="@usebrainfun" />
+  <link rel="icon" type="image/png" href="./pfp.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page">
+    <!-- Top Editorial Navbar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#try">
+          <span class="brand-pfp"><img src="./pfp.png" alt="Brain" width="30" height="30" /></span>
+          <span class="brand-name">Brain</span>
+          <span class="brand-ticker mono">$BRAIN</span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a href="#try">Try it</a>
+          <a href="#how">How it thinks</a>
+          <a href="#memory">Memory</a>
+          <a href="#export">Export</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="mc-pill" id="live-mc-pill" title="Live market cap unlocks new knowledge domains">
+            <span class="mc-dot" id="mc-dot"></span>
+            <span class="mono" id="live-mc-text">$4K</span>
+          </div>
+          <button class="ca-btn" id="ca-btn" type="button" title="Copy contract address">
+            <span class="ca-k">CA</span>
+            <span class="mono" id="ca-text">pending</span>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 10V4a1 1 0 0 1 1-1h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+          <a class="x-btn" href="https://x.com/usebrainfun" target="_blank" rel="noopener">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            <span>@usebrainfun</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Hero Title + Knowledge Unlocks Stage Strip -->
+      <section class="hero-header" id="try">
+        <h1 class="hero-title">A brain anyone can teach.</h1>
+        <p class="hero-sub">Draw anything or drop an image — the neural net tells you what it sees, learns new concepts in 2 tries, and unlocks new domains as $BRAIN grows.</p>
+
+        <div class="stage-strip" role="tablist" aria-label="Brain Knowledge Unlocks">
+          <div class="stage-strip-label mono">KNOWLEDGE UNLOCKS</div>
+          <div class="stage-pills" id="stage-pills"></div>
+          <div class="stage-strip-hint" id="stage-hint">Stage 1 live at $4K · Click any stage to preview</div>
+        </div>
+      </section>
+
+      <!-- 3-Column Editorial Studio Workspace -->
+      <section class="studio-grid">
+        <!-- LEFT COLUMN: Draw / Upload / Teach Pad -->
+        <div class="card pad-card">
+          <div class="card-head">
+            <div class="seg-tabs" role="tablist">
+              <button class="seg-tab active" id="tab-draw" data-mode="draw" type="button">Draw</button>
+              <button class="seg-tab" id="tab-upload" data-mode="upload" type="button">Upload</button>
+              <button class="seg-tab" id="tab-teach" data-mode="teach" type="button">Teach</button>
+            </div>
+            <span class="pad-status mono" id="pad-status">Ready</span>
+          </div>
+
+          <!-- DRAW MODE -->
+          <div class="mode-pane" id="pane-draw">
+            <div class="canvas-wrap">
+              <canvas id="draw-canvas" width="280" height="240"></canvas>
+              <div class="canvas-placeholder" id="draw-placeholder">Draw a cat, rocket, chart pump, or skull</div>
+            </div>
+            <div class="pad-actions">
+              <button class="btn-ghost" id="btn-undo" type="button">Undo</button>
+              <button class="btn-ghost" id="btn-clear" type="button">Clear</button>
+              <button class="btn-primary" id="btn-ask" type="button">Ask Brain</button>
+            </div>
+            <div class="quick-row">
+              <span class="quick-label">Quick test</span>
+              <div class="quick-chips" id="quick-chips">
+                <button class="chip" data-sample="cat" type="button">Cat</button>
+                <button class="chip" data-sample="rocket" type="button">Rocket</button>
+                <button class="chip" data-sample="pump" type="button">Chart Pump</button>
+                <button class="chip" data-sample="skull" type="button">Skull</button>
+              </div>
+            </div>
+            <button class="teach-nudge" id="btn-go-teach" type="button">
+              <span>Want a new concept?</span>
+              <strong>Teach in 2 tries →</strong>
+            </button>
+          </div>
+
+          <!-- UPLOAD / PASTE MODE -->
+          <div class="mode-pane hidden" id="pane-upload">
+            <div class="dropzone" id="dropzone" tabindex="0">
+              <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+              <img id="upload-preview" class="upload-preview hidden" alt="Uploaded preview" />
+              <div class="dropzone-empty" id="dropzone-empty">
+                <div class="drop-icon">↑</div>
+                <div class="drop-title">Drop, click, or paste an image</div>
+                <div class="drop-sub">PNG, JPG, meme, or chart screenshot — auto-normalized to 28×28</div>
+              </div>
+            </div>
+            <div class="quick-row">
+              <span class="quick-label">Sample images</span>
+              <div class="quick-chips">
+                <button class="chip" data-img-sample="pump" type="button">Pump Chart</button>
+                <button class="chip" data-img-sample="cat" type="button">Cat Icon</button>
+                <button class="chip" data-img-sample="solana" type="button">Solana Logo</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TEACH MODE -->
+          <div class="mode-pane hidden" id="pane-teach">
+            <div class="teach-field">
+              <label for="teach-name">Concept name</label>
+              <input id="teach-name" type="text" maxlength="22" placeholder="e.g. pepe, rug, candle" autocomplete="off" />
+            </div>
+            <div class="teach-steps">
+              <span class="step-pill active" id="step-1">1 · Draw #1</span>
+              <span class="step-pill" id="step-2">2 · Draw #2</span>
+              <span class="step-pill" id="step-3">3 · Saved</span>
+            </div>
+            <div class="canvas-wrap teach-wrap">
+              <canvas id="teach-canvas" width="280" height="196"></canvas>
+              <div class="canvas-placeholder" id="teach-placeholder">Draw example 1 of 2</div>
+            </div>
+            <div class="pad-actions">
+              <button class="btn-ghost" id="btn-teach-clear" type="button">Clear</button>
+              <button class="btn-ghost" id="btn-teach-upload" type="button">Use Image</button>
+              <input type="file" id="teach-file-input" accept="image/*" hidden />
+              <button class="btn-lime" id="btn-teach-next" type="button">Save Example 1</button>
+            </div>
+            <div class="teach-note" id="teach-note">Give 2 quick examples — Brain runs a self-test and adds it straight to live memory.</div>
+          </div>
+        </div>
+
+        <!-- CENTER COLUMN: Tactile Sculptural 3D Brain + 4-Step Live Pipeline -->
+        <div class="center-stage">
+          <div class="brain-stage-wrap">
+            <canvas id="brain-canvas"></canvas>
+            <div class="prediction-pill" id="prediction-pill">
+              <span class="pred-dot" id="pred-dot"></span>
+              <span class="pred-label" id="pred-label">Ready — draw or drop an image</span>
+              <span class="pred-conf mono" id="pred-conf"></span>
+            </div>
+            <div class="brain-hint" id="brain-hint">Drag, poke, or flick</div>
+            <button class="sound-toggle mono" id="sound-toggle" type="button" aria-pressed="false">Sound off</button>
+          </div>
+
+          <!-- 4-Step Live Neural Pipeline Strip -->
+          <div class="pipeline-strip" aria-label="Live neural pipeline">
+            <div class="pipe-step">
+              <div class="pipe-head mono">1 · 28×28</div>
+              <div class="pipe-vis"><canvas id="pipe-grid" width="56" height="56"></canvas></div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step">
+              <div class="pipe-head mono">2 · EDGES</div>
+              <div class="pipe-vis"><canvas id="pipe-edges" width="56" height="56"></canvas></div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step">
+              <div class="pipe-head mono">3 · SHAPES</div>
+              <div class="pipe-bars" id="pipe-shapes">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step pipe-guess">
+              <div class="pipe-head mono">4 · GUESS</div>
+              <div class="pipe-result" id="pipe-guess-label">—</div>
+              <div class="pipe-sub mono" id="pipe-guess-conf">waiting</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Confidence Bars + Live Brain Memory -->
+        <div class="right-col" id="memory">
+          <!-- Top-3 Confidence Bars -->
+          <div class="card conf-card">
+            <div class="card-head compact">
+              <span class="card-title">Live Confidence</span>
+              <span class="mono muted" id="conf-meta">Top 3 matches</span>
+            </div>
+            <div class="conf-list" id="conf-list">
+              <div class="conf-empty">Sketch on the pad or click any memory item to see live activations.</div>
+            </div>
+          </div>
+
+          <!-- What Brain Knows (with 28x28 prototype thumbnails) -->
+          <div class="card mem-card">
+            <div class="card-head compact">
+              <span class="card-title">What it knows</span>
+              <span class="mem-badge mono" id="mem-count">8 unlocked</span>
+            </div>
+            <div class="mem-search-wrap">
+              <input id="mem-search" type="search" placeholder="Filter memory…" autocomplete="off" />
+            </div>
+            <div class="mem-grid" id="mem-grid"></div>
+            <div class="mem-footer" id="mem-footer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BELOW THE FOLD: How it thinks -->
+      <section class="editorial-section" id="how">
+        <div class="section-head">
+          <span class="section-kicker mono">HOW IT THINKS</span>
+          <h2>Simple enough to play in two seconds. Real enough to export.</h2>
+        </div>
+        <div class="how-grid">
+          <article class="how-card">
+            <div class="how-num mono">01</div>
+            <h3>Turns your sketch or image into 784 dots</h3>
+            <p>Centers, scales, and normalizes any drawing or dropped image into a clean 28×28 grayscale tensor right in your browser.</p>
+          </article>
+          <article class="how-card">
+            <div class="how-num mono">02</div>
+            <h3>Compares edges &amp; shape features against every memory</h3>
+            <p>Extracts Sobel edge maps and quadrant shape signatures, then scores cosine similarity across every unlocked prototype in milliseconds.</p>
+          </article>
+          <article class="how-card">
+            <div class="how-num mono">03</div>
+            <h3>Learns new concepts in 2 examples with zero wallet friction</h3>
+            <p>Teach it any meme, chart pattern, or symbol in two tries — and unlock entire new knowledge domains as $BRAIN grows.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- BELOW THE FOLD: Export / Import Brain -->
+      <section class="editorial-section" id="export">
+        <div class="export-card">
+          <div class="export-left">
+            <span class="section-kicker mono">EXPORT TRAINED BRAIN</span>
+            <h2>Take the weights anywhere.</h2>
+            <p>Download the current brain's 28×28 prototype weights as clean JSON, import a friend's trained brain, or drop the classifier straight into your own app.</p>
+            <div class="export-actions">
+              <button class="btn-primary" id="btn-export-json" type="button">Download brain-weights.json</button>
+              <button class="btn-ghost" id="btn-import-json" type="button">Import .json</button>
+              <input type="file" id="import-file-input" accept="application/json,.json" hidden />
+              <button class="btn-ghost" id="btn-reset-custom" type="button">Reset taught</button>
+            </div>
+            <div class="export-status mono" id="export-status"></div>
+          </div>
+          <div class="export-right">
+            <div class="code-head">
+              <span class="mono">classify.js</span>
+              <button class="btn-copy-code mono" id="btn-copy-code" type="button">Copy snippet</button>
+            </div>
+            <pre class="code-block"><code id="code-snippet">import weights from "./brain-weights.json";
+
+export function guess(vec784) {
+  let best = { label: "unknown", score: -1 };
+  for (const c of weights.concepts) {
+    let dot = 0, a = 0, b = 0;
+    for (let i = 0; i &lt; 784; i++) {
+      dot += vec784[i] * c.prototype28x28[i];
+      a += vec784[i] ** 2; b += c.prototype28x28[i] ** 2;
+    }
+    const score = dot / (Math.sqrt(a * b) || 1);
+    if (score &gt; best.score) best = { label: c.label, score };
+  }
+  return best;
+}</code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>Brain ($BRAIN) · usebrain.fun</span>
+        <span class="mono">@usebrainfun</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./classifier.js"></script>
+  <script src="./brain3d.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

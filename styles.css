@@ -9,8 +9,11 @@
   --line-strong: rgba(18, 18, 17, 0.16);
   --pink: #EC4899;
   --pink-soft: #FCE7F3;
-  --lime: #A8FF00;
-  --lime-ink: #142600;
+  --lime: #B0F608;
+  --lime-hover: #A2E506;
+  --lime-soft: rgba(176, 246, 8, 0.20);
+  --lime-border: rgba(114, 168, 0, 0.42);
+  --lime-ink: #121211;
   --radius: 18px;
   --radius-sm: 11px;
   --shadow: 0 1px 2px rgba(18, 18, 17, 0.04), 0 10px 28px rgba(18, 18, 17, 0.04);
@@ -92,12 +95,12 @@ body {
 
 .brand-ticker {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-2);
-  padding: 3px 7px;
+  font-weight: 700;
+  color: var(--lime-ink);
+  padding: 3px 8px;
   border-radius: 7px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--lime);
+  border: 1px solid var(--lime-border);
 }
 
 .topnav {
@@ -139,13 +142,18 @@ body {
   transition: border-color 0.15s, background 0.15s;
 }
 
-.mc-pill { cursor: default; }
+.mc-pill {
+  cursor: default;
+  border-color: var(--lime-border);
+  background: linear-gradient(180deg, #FFFFFF 0%, rgba(176, 246, 8, 0.14) 100%);
+}
 .mc-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #22C55E;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+  background: var(--lime);
+  border: 1px solid rgba(18, 18, 17, 0.25);
+  box-shadow: 0 0 0 3px rgba(176, 246, 8, 0.34);
 }
 
 .ca-btn:hover, .x-btn:hover { border-color: var(--line-strong); background: #fff; }
@@ -247,6 +255,7 @@ body {
 .stage-btn.active {
   background: var(--ink);
   color: #FFFFFF;
+  box-shadow: 0 0 0 2px var(--lime);
 }
 
 .stage-btn.active .s-mc {
@@ -317,9 +326,9 @@ body {
 }
 
 .seg-tab.active {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(18, 18, 17, 0.08);
+  background: var(--lime);
+  color: var(--lime-ink);
+  box-shadow: 0 1px 2px rgba(18, 18, 17, 0.10);
 }
 
 .pad-status {
@@ -397,12 +406,13 @@ body {
 
 .btn-primary {
   flex: 1;
-  background: var(--ink);
-  color: #FFFFFF;
-  border: 1px solid var(--ink);
+  background: var(--lime);
+  color: var(--lime-ink);
+  border: 1px solid var(--lime-border);
+  box-shadow: 0 1px 2px rgba(18, 18, 17, 0.06);
 }
 
-.btn-primary:hover { background: #262624; }
+.btn-primary:hover { background: var(--lime-hover); }
 
 .btn-lime {
   flex: 1;
@@ -460,8 +470,8 @@ body {
   padding: 10px 12px;
   white-space: nowrap;
   border-radius: 12px;
-  border: 1px dashed var(--line-strong);
-  background: #FAF9F6;
+  border: 1px dashed var(--lime-border);
+  background: rgba(176, 246, 8, 0.14);
   color: var(--ink-2);
   font-family: inherit;
   font-size: 12px;
@@ -472,8 +482,8 @@ body {
   transition: background 0.14s, border-color 0.14s;
 }
 
-.teach-nudge strong { color: var(--ink); font-weight: 700; }
-.teach-nudge:hover { background: var(--surface-soft); border-color: var(--ink); }
+.teach-nudge strong { color: var(--ink); font-weight: 800; }
+.teach-nudge:hover { background: var(--lime); border-color: var(--ink); color: var(--ink); }
 
 /* UPLOAD DROPZONE */
 .dropzone {
@@ -1091,4 +1101,30 @@ body {
 .sound-toggle[aria-pressed="true"] {
   color: #3f6212;
   opacity: 1;
+}
+
+
+/* === LIME BRAND ACCENTS (MATCHING APPROVED PFP & BANNER #B0F608) === */
+.brain-stage, .brain-stage-card, .center-card {
+  background-image: radial-gradient(circle at 50% 44%, rgba(176, 246, 8, 0.28) 0%, rgba(176, 246, 8, 0.08) 42%, rgba(255, 255, 255, 0) 70%);
+}
+.topbar {
+  border-top: 3px solid var(--lime);
+}
+.chip:hover {
+  background: rgba(176, 246, 8, 0.24);
+  border-color: var(--lime-border);
+}
+.bar-fill, .conf-bar-fill, .pred-bar-fill {
+  background: var(--lime) !important;
+  border: 1px solid rgba(18, 18, 17, 0.12);
+}
+.step-pill.active, .stage-badge, .guess-pill {
+  background: var(--lime) !important;
+  color: var(--lime-ink) !important;
+  border-color: var(--lime-border) !important;
+}
+.x-btn:hover, .ca-btn:hover {
+  border-color: var(--lime-border);
+  background: rgba(176, 246, 8, 0.14);
 }

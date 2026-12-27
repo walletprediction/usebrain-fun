@@ -44,9 +44,11 @@
           </div>
           <button class="ca-btn" id="ca-btn" type="button" title="Copy contract address">
             <span class="ca-k">CA</span>
-            <span class="mono" id="ca-text">pending</span>
+            <span class="mono" id="ca-text">7ki1…pump</span>
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 10V4a1 1 0 0 1 1-1h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           </button>
+          <a class="buy-link mono" data-ca-link="pump" href="https://pump.fun/coin/7ki1YgEuuxmj6RKUCvecqLUBzMd2J8EFfuk7Aq7cpump" target="_blank" rel="noopener">Buy</a>
+          <a class="buy-link ghost mono" data-ca-link="dex" href="https://dexscreener.com/solana/7ki1YgEuuxmj6RKUCvecqLUBzMd2J8EFfuk7Aq7cpump" target="_blank" rel="noopener">Chart</a>
           <a class="x-btn" href="https://x.com/usebrainfun" target="_blank" rel="noopener">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
             <span>@usebrainfun</span>
@@ -164,6 +166,8 @@
             </div>
             <div class="brain-hint" id="brain-hint">Drag, poke, or flick</div>
             <button class="sound-toggle mono" id="sound-toggle" type="button" aria-pressed="false">Sound off</button>
+            <div class="study-badge mono" id="study-badge" aria-live="polite"></div>
+            <div class="buy-toasts" id="buy-toasts" aria-live="polite"></div>
           </div>
 
           <!-- 4-Step Live Neural Pipeline Strip -->
@@ -218,6 +222,16 @@
             </div>
             <div class="mem-grid" id="mem-grid"></div>
             <div class="mem-footer" id="mem-footer"></div>
+          </div>
+
+          <!-- Live brain activity: real on-chain buys + labeled background self-training -->
+          <div class="card feed-card" id="brain-feed">
+            <div class="card-head compact">
+              <span class="card-title">Brain activity</span>
+              <span class="mono muted" id="brain-feed-state">waiting for live price</span>
+            </div>
+            <ul class="feed-list" id="brain-feed-list"></ul>
+            <div class="feed-note">Self-train = the brain studying on its own. Buys are real on-chain trades.</div>
           </div>
         </div>
       </section>
@@ -289,7 +303,7 @@ export function guess(vec784) {
 
     <footer class="footer">
       <div class="footer-inner">
-        <span>Brain ($BRAIN) · usebrain.fun</span>
+        <span>Brain ($BRAIN) · usebrain.fun · CA <span class="mono">7ki1YgEuuxmj6RKUCvecqLUBzMd2J8EFfuk7Aq7cpump</span></span>
         <span class="mono">@usebrainfun</span>
       </div>
     </footer>

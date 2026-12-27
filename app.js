@@ -1,12 +1,14 @@
 // Brain ($BRAIN) Studio Controller — Teachable Neural Brain + MC-gated Knowledge Unlocks
 (function () {
   const CONFIG = {
-    mint: "", // Set live Solana CA at launch to activate PumpPortal + Jupiter v3 + DexScreener live MC auto-unlocks
+    mint: "7ki1YgEuuxmj6RKUCvecqLUBzMd2J8EFfuk7Aq7cpump", // Live $BRAIN CA — Jupiter v3 + DexScreener + GeckoTerminal trades
     supply: 1_000_000_000,
     prelaunchMc: 4000,
+    demoStartMc: 4000,
     handle: "@usebrainfun"
   };
 
+  let selfTrainedCount = 0;
   const classifier = new window.BrainClassifier();
   const STAGES = classifier.getStages();
 
@@ -14,6 +16,9 @@
   let activeStage = 0; // User can click any stage to preview, or live feed auto-advances it
   let previewMode = false;
   let currentMode = "draw";
+  let lastUserActivity = 0;
+  let userPointerDown = false;
+  function markUserActivity() { lastUserActivity = Date.now(); }
 
   // Drawing pad state
   let strokes = [];
@@ -112,7 +117,7 @@
 
     const customCount = classifier.custom.length;
     const coreCount = unlocked.length - customCount;
-    memCount.textContent = coreCount + " core" + (customCount ? " + " + customCount + " taught" : "");
+    memCount.textContent = coreCount + " core" + (customCount ? " + " + customCount + " taught" : "") + (selfTrainedCount ? " + " + selfTrainedCount + " self-trained" : "");
 
     memGrid.innerHTML = "";
     filtered.forEach((c) => {
@@ -232,6 +237,7 @@
     };
     const start = (e) => {
       e.preventDefault();
+      markUserActivity();
       active = [pt(e)];
       const list = getList();
       list.push(active);
@@ -245,6 +251,7 @@
       redrawPad(canvas, getList(), placeholderEl);
     };
     const end = () => {
+      markUserActivity();
       if (!active) return;
       active = null;
       if (onStrokeEnd) onStrokeEnd();
@@ -562,73 +569,353 @@
     setTimeout(() => { e.target.textContent = "Copy snippet"; }, 1200);
   });
 
-  // LIVE MARKET CAP FEED (PumpPortal WS + Jupiter Price v3 + DexScreener)
-  // Stays cleanly at $4K pre-launch until CONFIG.mint is set.
-  function applyLiveMc(mc) {
+  // LIVE MARKET CAP + LIVE BUYS (Jupiter Price v3 + DexScreener + GeckoTerminal trades; no PumpPortal WS)
+  // Stays cleanly at $4K (demoStartMc) until a live price feed returns a real price.
+  let feedLive = false;
+  let lastMcSource = "";
+  const activityLog = [];
+  const seenTrades = new Set();
+  let tradesPrimed = false;
+  let geckoPool = null;
+  let geckoPoolAt = 0;
+
+  const feedEl = document.getElementById("brain-feed");
+  const feedListEl = document.getElementById("brain-feed-list");
+  const feedStateEl = document.getElementById("brain-feed-state");
+  const toastWrap = document.getElementById("buy-toasts");
+  const studyBadge = document.getElementById("study-badge");
+
+  function shortAddr(a) {
+    a = String(a || "");
+    return a.length > 10 ? a.slice(0, 4) + "…" + a.slice(-4) : a;
+  }
+  function fmtUsd(v) {
+    v = Number(v) || 0;
+    if (v >= 1000) return "$" + (v / 1000).toFixed(1) + "K";
+    if (v >= 100) return "$" + v.toFixed(0);
+    return "$" + v.toFixed(2);
+  }
+  function fmtSol(v) {
+    v = Number(v) || 0;
+    if (v >= 10) return v.toFixed(1);
+    if (v >= 1) return v.toFixed(2);
+    return v.toFixed(3);
+  }
+  function timeAgo(ts) {
+    const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (s < 5) return "now";
+    if (s < 60) return s + "s";
+    if (s < 3600) return Math.round(s / 60) + "m";
+    return Math.round(s / 3600) + "h";
+  }
+
+  function pushActivity(entry) {
+    entry.ts = entry.ts || Date.now();
+    activityLog.unshift(entry);
+    if (activityLog.length > 14) activityLog.length = 14;
+    renderActivity();
+  }
+
+  function renderActivity() {
+    if (!feedListEl) return;
+    if (!activityLog.length) {
+      feedListEl.innerHTML = '<li class="feed-empty">Waiting for live buys. Brain is studying on its own in the meantime.</li>';
+      return;
+    }
+    feedListEl.innerHTML = activityLog.map((e) => {
+      const tag = e.kind === "buy" ? "LIVE BUY" : e.kind === "sell" ? "SELL" : e.kind === "mc" ? "MC" : "SELF-TRAIN";
+      return '<li class="feed-row feed-' + e.kind + '"><span class="feed-tag mono">' + tag + '</span><span class="feed-text">' + escapeHtml(e.text) + '</span><span class="feed-time mono" data-ts="' + e.ts + '">' + timeAgo(e.ts) + "</span></li>";
+    }).join("");
+  }
+  setInterval(() => {
+    if (!feedListEl) return;
+    feedListEl.querySelectorAll(".feed-time").forEach((el) => { el.textContent = timeAgo(Number(el.dataset.ts)); });
+  }, 5000);
+
+  function showBuyToast(text, kind) {
+    if (!toastWrap) return;
+    const t = document.createElement("div");
+    t.className = "buy-toast " + (kind || "buy");
+    t.innerHTML = '<span class="feed-tag mono">' + (kind === "sell" ? "SELL" : "LIVE BUY") + "</span><span>" + escapeHtml(text) + "</span>";
+    toastWrap.appendChild(t);
+    while (toastWrap.children.length > 3) toastWrap.removeChild(toastWrap.firstChild);
+    setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 400); }, 4200);
+  }
+
+  function feedBrain(kind) {
+    // juicy squish / hop / synapse burst
+    brain.pulse(kind === "buy" ? "learn" : "poke");
+    const wrap = document.querySelector(".brain-stage-wrap");
+    if (wrap) {
+      wrap.classList.remove("fed");
+      void wrap.offsetWidth;
+      wrap.classList.add("fed");
+    }
+  }
+
+  function applyLiveMc(mc, source) {
     if (!mc || !Number.isFinite(mc) || mc <= 0) return;
+    const prev = liveMc;
+    const wasLive = feedLive;
+    feedLive = true;
+    lastMcSource = source || lastMcSource;
     liveMc = mc;
     const unlockedStage = classifier.getStageForMc(liveMc);
     if (!previewMode && unlockedStage !== activeStage) {
       activeStage = unlockedStage;
       brain.setStage(activeStage);
     }
+    const pill = document.getElementById("live-mc-pill");
+    if (pill) pill.classList.add("is-live");
+    if (feedStateEl) feedStateEl.textContent = "live · " + lastMcSource;
     renderStages();
     renderMemory();
+    if (wasLive && mc > prev * 1.002) {
+      feedBrain("mc");
+      pushActivity({ kind: "mc", text: "Market cap up to " + formatMc(mc) + " · brain grew" });
+    } else if (!wasLive) {
+      feedBrain("mc");
+      pushActivity({ kind: "mc", text: "Live market cap " + formatMc(mc) + " · feed connected" });
+    }
+  }
+
+  async function getJson(url) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const to = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    try {
+      const res = await fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: "no-store" });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    } finally {
+      if (to) clearTimeout(to);
+    }
+  }
+
+  async function discoverGeckoPool(force) {
+    if (geckoPool && !force && Date.now() - geckoPoolAt < 60000) return geckoPool;
+    // search/pools returns 200 {data:[]} before the token is indexed (tokens/{mint}/pools returns 404 and logs a console error)
+    const j = await getJson("https://api.geckoterminal.com/api/v2/search/pools?query=" + CONFIG.mint + "&network=solana");
+    const want = "solana_" + CONFIG.mint;
+    const pools = (j && Array.isArray(j.data) ? j.data : []).filter((pl) => {
+      const rel = pl.relationships || {};
+      const b = rel.base_token && rel.base_token.data && rel.base_token.data.id;
+      const q = rel.quote_token && rel.quote_token.data && rel.quote_token.data.id;
+      return !rel.base_token || b === want || q === want;
+    });
+    if (pools.length) {
+      pools.sort((a, b) => Number((b.attributes || {}).reserve_in_usd || 0) - Number((a.attributes || {}).reserve_in_usd || 0));
+      const addr = pools[0].attributes && pools[0].attributes.address;
+      if (addr) { geckoPool = addr; geckoPoolAt = Date.now(); }
+      // MC fallback from GeckoTerminal if Jupiter + DexScreener have nothing yet
+      if (!feedLive || lastMcSource === "GeckoTerminal") {
+        const at = pools[0].attributes || {};
+        const mc = Number(at.market_cap_usd) || Number(at.fdv_usd);
+        if (mc > 0 && !jupOrDexFresh()) applyLiveMc(mc, "GeckoTerminal");
+      }
+    }
+    return geckoPool;
+  }
+  let lastPrimaryPriceAt = 0;
+  function jupOrDexFresh() { return Date.now() - lastPrimaryPriceAt < 20000; }
+
+  async function pollPrice() {
+    if (!CONFIG.mint) return;
+    const j = await getJson("https://lite-api.jup.ag/price/v3?ids=" + CONFIG.mint);
+    const p = j && j[CONFIG.mint] && Number(j[CONFIG.mint].usdPrice);
+    if (p > 0) {
+      lastPrimaryPriceAt = Date.now();
+      applyLiveMc(p * CONFIG.supply, "Jupiter");
+      return;
+    }
+    const j2 = await getJson("https://api.dexscreener.com/latest/dex/tokens/" + CONFIG.mint);
+    const pairs = j2 && Array.isArray(j2.pairs) ? j2.pairs : [];
+    let best = null;
+    for (const pr of pairs) {
+      const mc = Number(pr.marketCap || pr.fdv);
+      if (mc > 0 && (!best || Number(pr.liquidity && pr.liquidity.usd || 0) > Number(best.liquidity && best.liquidity.usd || 0))) best = pr;
+    }
+    if (best) {
+      lastPrimaryPriceAt = Date.now();
+      applyLiveMc(Number(best.marketCap || best.fdv), "DexScreener");
+      if (!geckoPool && best.pairAddress) { geckoPool = best.pairAddress; geckoPoolAt = Date.now(); }
+    }
+  }
+
+  function handleTrade(t) {
+    const a = t.attributes || t;
+    const id = a.tx_hash || t.id;
+    if (!id || seenTrades.has(id)) return false;
+    seenTrades.add(id);
+    const kind = a.kind === "sell" ? "sell" : "buy";
+    const wallet = shortAddr(a.tx_from_address);
+    const usd = Number(a.volume_in_usd) || 0;
+    // SOL leg: buys spend SOL (from), sells receive SOL (to) on SOL-quoted pools; fall back to whichever leg looks like SOL
+    const SOL = "So11111111111111111111111111111111111111112";
+    let sol = 0;
+    if (a.from_token_address === SOL) sol = Number(a.from_token_amount) || 0;
+    else if (a.to_token_address === SOL) sol = Number(a.to_token_amount) || 0;
+    const amt = (sol > 0 ? fmtSol(sol) + " SOL · " : "") + fmtUsd(usd);
+    const text = wallet + " " + (kind === "buy" ? "bought " : "sold ") + amt;
+    const ts = a.block_timestamp ? Date.parse(a.block_timestamp) : Date.now();
+    pushActivity({ kind, text: text + " → fed to brain", ts: Number.isFinite(ts) ? ts : Date.now() });
+    if (kind === "buy") {
+      showBuyToast(text, "buy");
+      feedBrain("buy");
+    } else {
+      brain.pulse("poke");
+    }
+    return true;
+  }
+
+  async function pollTrades() {
+    if (!CONFIG.mint) return;
+    const pool = await discoverGeckoPool(false);
+    if (!pool) return;
+    const j = await getJson("https://api.geckoterminal.com/api/v2/networks/solana/pools/" + pool + "/trades?trade_volume_in_usd_greater_than=0");
+    const list = j && Array.isArray(j.data) ? j.data : [];
+    if (!list.length) { tradesPrimed = true; return; }
+    // newest first from API; process oldest -> newest
+    const ordered = list.slice().sort((x, y) => Date.parse((x.attributes || {}).block_timestamp || 0) - Date.parse((y.attributes || {}).block_timestamp || 0));
+    if (!tradesPrimed) {
+      // First load: show recent history quietly in the feed (no toast spam), animate only the latest buy if fresh (<2 min)
+      tradesPrimed = true;
+      const recent = ordered.slice(-6);
+      const older = ordered.slice(0, Math.max(0, ordered.length - 6));
+      older.forEach((t) => { const a = t.attributes || {}; seenTrades.add(a.tx_hash || t.id); });
+      recent.forEach((t, i) => {
+        const a = t.attributes || {};
+        const id = a.tx_hash || t.id;
+        if (!id || seenTrades.has(id)) return;
+        const isLast = i === recent.length - 1;
+        const ts = Date.parse(a.block_timestamp || "") || 0;
+        if (isLast && Date.now() - ts < 120000) { handleTrade(t); return; }
+        seenTrades.add(id);
+        const kind = a.kind === "sell" ? "sell" : "buy";
+        const sol = Number(kind === "buy" ? a.from_token_amount : a.to_token_amount) || 0;
+        pushActivity({ kind, text: shortAddr(a.tx_from_address) + (kind === "buy" ? " bought " : " sold ") + (sol > 0 ? fmtSol(sol) + " SOL · " : "") + fmtUsd(a.volume_in_usd), ts: ts || Date.now() });
+      });
+      return;
+    }
+    let fresh = 0;
+    for (const t of ordered) {
+      if (handleTrade(t)) fresh++;
+      if (fresh >= 6) break;
+    }
+    if (fresh) pollPrice();
   }
 
   function startLiveFeed() {
+    if (caText) caText.textContent = CONFIG.mint ? shortAddr(CONFIG.mint) : "pending";
+    document.querySelectorAll("[data-ca-link]").forEach((a) => {
+      const kind = a.getAttribute("data-ca-link");
+      a.href = kind === "dex" ? "https://dexscreener.com/solana/" + CONFIG.mint : "https://pump.fun/coin/" + CONFIG.mint;
+    });
     if (!CONFIG.mint) return;
-    caText.textContent = CONFIG.mint.slice(0, 4) + "…" + CONFIG.mint.slice(-4);
-
-    // 1. Jupiter Price v3 (instant at launch) + DexScreener fallback
-    async function pollPrice() {
-      try {
-        const r = await fetch("https://lite-api.jup.ag/price/v3?ids=" + CONFIG.mint);
-        if (r.ok) {
-          const j = await r.json();
-          const p = j && j[CONFIG.mint] && Number(j[CONFIG.mint].usdPrice);
-          if (p > 0) {
-            applyLiveMc(p * CONFIG.supply);
-            return;
-          }
-        }
-      } catch (_) {}
-      try {
-        const r2 = await fetch("https://api.dexscreener.com/latest/dex/tokens/" + CONFIG.mint);
-        if (r2.ok) {
-          const j2 = await r2.json();
-          const pair = j2 && j2.pairs && j2.pairs[0];
-          const mc = pair && Number(pair.marketCap || pair.fdv);
-          if (mc > 0) applyLiveMc(mc);
-        }
-      } catch (_) {}
-    }
     pollPrice();
-    setInterval(pollPrice, 6000);
-
-    // 2. PumpPortal WebSocket for sub-second trade updates
-    try {
-      const ws = new WebSocket("wss://pumpportal.fun/api/data");
-      ws.addEventListener("open", () => {
-        ws.send(JSON.stringify({ method: "subscribeTokenTrade", keys: [CONFIG.mint] }));
-      });
-      ws.addEventListener("message", (ev) => {
-        try {
-          const msg = JSON.parse(ev.data);
-          if (msg && msg.marketCapSol) {
-            // Refresh USD price immediately on trade activity
-            pollPrice();
-            brain.pulse("poke");
-          }
-        } catch (_) {}
-      });
-    } catch (_) {}
+    setInterval(pollPrice, 3000);
+    pollTrades();
+    setInterval(pollTrades, 4000);
   }
+
+  // AUTONOMOUS SELF-LEARNING (background study, clearly labeled; never buys, holders, or MC)
+  // Real neural-net pass: draws a mini-concept, runs it through the 28x28 feature pipeline,
+  // and logs what the brain guessed. Pauses while the user is drawing/teaching.
+  const STUDY = [
+    { label: "spiral", strokes: () => { const p = []; for (let i = 0; i <= 60; i++) { const t = i / 60; const a = t * Math.PI * 5; const r = 4 + t * 36; p.push({ x: 50 + Math.cos(a) * r, y: 50 + Math.sin(a) * r }); } return [p]; } },
+    { label: "rocket", id: "rocket" },
+    { label: "lightning", strokes: () => [[{ x: 58, y: 8 }, { x: 30, y: 52 }, { x: 50, y: 52 }, { x: 40, y: 92 }, { x: 72, y: 42 }, { x: 52, y: 42 }, { x: 58, y: 8 }]] },
+    { label: "crown", id: "crown" },
+    { label: "diamond", id: "diamond" },
+    { label: "moon", id: "moon" },
+    { label: "anchor", strokes: () => [[{ x: 50, y: 22 }, { x: 50, y: 84 }], [{ x: 30, y: 36 }, { x: 70, y: 36 }], [{ x: 18, y: 60 }, { x: 26, y: 80 }, { x: 50, y: 88 }, { x: 74, y: 80 }, { x: 82, y: 60 }], circleStudy(50, 14, 7)] },
+    { label: "wave", strokes: () => { const p = []; for (let i = 0; i <= 48; i++) { const x = 8 + i * 1.75; p.push({ x, y: 50 + Math.sin(i / 48 * Math.PI * 4) * 22 }); } return [p]; } },
+    { label: "key", strokes: () => [circleStudy(28, 50, 16), [{ x: 44, y: 50 }, { x: 88, y: 50 }], [{ x: 74, y: 50 }, { x: 74, y: 64 }], [{ x: 84, y: 50 }, { x: 84, y: 62 }]] },
+    { label: "flame", strokes: () => [[{ x: 50, y: 8 }, { x: 66, y: 34 }, { x: 60, y: 40 }, { x: 74, y: 58 }, { x: 66, y: 84 }, { x: 50, y: 92 }, { x: 34, y: 84 }, { x: 26, y: 60 }, { x: 40, y: 44 }, { x: 38, y: 30 }, { x: 50, y: 8 }]] },
+    { label: "owl", strokes: () => [circleStudy(50, 54, 36), circleStudy(37, 46, 10), circleStudy(63, 46, 10), [{ x: 46, y: 60 }, { x: 50, y: 67 }, { x: 54, y: 60 }], [{ x: 22, y: 24 }, { x: 32, y: 12 }, { x: 38, y: 26 }], [{ x: 62, y: 26 }, { x: 68, y: 12 }, { x: 78, y: 24 }]] },
+    { label: "prism", strokes: () => [[{ x: 50, y: 12 }, { x: 86, y: 80 }, { x: 14, y: 80 }, { x: 50, y: 12 }], [{ x: 6, y: 50 }, { x: 40, y: 50 }], [{ x: 60, y: 46 }, { x: 94, y: 34 }], [{ x: 60, y: 52 }, { x: 94, y: 52 }], [{ x: 60, y: 58 }, { x: 94, y: 70 }]] },
+    { label: "star", id: "star" },
+    { label: "heart", id: "heart" }
+  ];
+  function circleStudy(cx, cy, r) {
+    const p = [];
+    for (let i = 0; i <= 28; i++) { const a = (i / 28) * Math.PI * 2; p.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }); }
+    return p;
+  }
+  let studyIdx = Math.floor(Math.random() * STUDY.length);
+  let studyRunning = false;
+
+  function studyStrokes(item) {
+    if (item.strokes) return item.strokes();
+    const c = item.id && classifier.getConceptById(item.id);
+    return c && c.sampleStrokes ? c.sampleStrokes : null;
+  }
+
+  function userBusy() {
+    if (userPointerDown) return true;
+    if (Date.now() - lastUserActivity < 9000) return true;
+    if (teachStrokes.length || teachExamples.length) return true;
+    return false;
+  }
+
+  function runSelfStudy() {
+    if (studyRunning || document.hidden || userBusy()) return;
+    studyRunning = true;
+    const item = STUDY[studyIdx % STUDY.length];
+    studyIdx++;
+    const st = studyStrokes(item);
+    const feat = st ? window.BrainFeatures.strokesToFeatures(st) : null;
+    if (!feat) { studyRunning = false; return; }
+    // Only show the study sketch in the pipeline if the user hasn't drawn anything themselves
+    const showInPipeline = !strokes.length && currentMode !== "teach";
+    const results = classifier.classify(feat, classifier.getStageForMc(liveMc));
+    const top = results[0];
+    if (showInPipeline) {
+      window.BrainClassifier.renderGridToCanvas(feat.grid28, pipeGrid, "#121211");
+      window.BrainClassifier.renderGridToCanvas(feat.edges28, pipeEdges, "#EC4899");
+      const bars = pipeShapes.querySelectorAll("span");
+      bars.forEach((bar, i) => {
+        const v = feat.shapeBins[i] || 0;
+        bar.style.height = Math.max(14, Math.round(v * 100)) + "%";
+        bar.classList.toggle("lit", v > 0.35);
+      });
+      if (top) {
+        pipeGuessLabel.textContent = top.label;
+        pipeGuessConf.textContent = top.confidence + "% · self-train";
+      }
+    }
+    selfTrainedCount++;
+    brain.pulse("learn");
+    if (studyBadge) {
+      studyBadge.textContent = "self-training · " + item.label;
+      studyBadge.classList.add("show");
+      setTimeout(() => studyBadge.classList.remove("show"), 3200);
+    }
+    const guess = top ? " · recognized as " + top.label + " (" + top.confidence + "%)" : "";
+    pushActivity({ kind: "study", text: "background study: " + item.label + guess });
+    renderMemory();
+    setTimeout(() => { studyRunning = false; }, 1200);
+  }
+
+  function scheduleSelfStudy() {
+    const wait = 7000 + Math.random() * 4000;
+    setTimeout(() => { try { runSelfStudy(); } catch (_) {} scheduleSelfStudy(); }, wait);
+  }
+
+  window.addEventListener("pointerdown", (e) => {
+    userPointerDown = true;
+    if (e.target && e.target.closest && e.target.closest("canvas, .dropzone, .seg-tab, .chip, button, input")) markUserActivity();
+  }, true);
+  window.addEventListener("pointerup", () => { userPointerDown = false; if (lastUserActivity) markUserActivity(); }, true);
+  window.addEventListener("keydown", (e) => { if (e.target && (e.target.tagName === "INPUT")) markUserActivity(); }, true);
 
   // Expose tiny QA hook for automated verification
   window.__BRAIN_APP__ = {
     runSampleStrokes,
     switchMode,
+    getState: () => ({ mint: CONFIG.mint, liveMc, feedLive, selfTrainedCount, activity: activityLog.slice(0, 8), geckoPool }),
+    runSelfStudy,
     setStage: (idx) => {
       activeStage = Math.max(0, Math.min(4, idx));
       previewMode = activeStage > classifier.getStageForMc(liveMc);
@@ -641,5 +928,8 @@
   // Boot
   renderStages();
   renderMemory();
+  renderActivity();
   startLiveFeed();
+  setTimeout(() => { try { runSelfStudy(); } catch (_) {} }, 3500);
+  scheduleSelfStudy();
 })();
